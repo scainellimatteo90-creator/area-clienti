@@ -19,9 +19,69 @@ try {
 } catch (_) { /* ok */ }
 const isNuovo = () => { try { return DAL_Q || sessionStorage.getItem('mi-nuovo') === '1'; } catch (_) { return DAL_Q; } };
 
+// Dove si salva l'accesso: localStorage + una copia di riserva in IndexedDB.
+// Se il telefono svuota solo una delle due, la sessione si recupera dall'altra e il cliente resta dentro.
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((ok, ko) => {
+    const r = indexedDB.open('mi-accesso', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+  }));
+  const tx = (modo, f) => open().then(db => new Promise((ok, ko) => {
+    const t = db.transaction('kv', modo); const q = f(t.objectStore('kv'));
+    t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error);
+  }));
+  return {
+    get: k => tx('readonly', s => s.get(k)).catch(() => null),
+    set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => {}),
+    del: k => tx('readwrite', s => s.delete(k)).catch(() => {}),
+  };
+})();
+const memoria = {
+  async getItem(k) {
+    let v = null;
+    try { v = localStorage.getItem(k); } catch (_) { /* ok */ }
+    if (v == null) { v = await idb.get(k); if (v != null) { try { localStorage.setItem(k, v); } catch (_) { /* ok */ } } }
+    return v ?? null;
+  },
+  async setItem(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* ok */ } await idb.set(k, v); },
+  async removeItem(k) { try { localStorage.removeItem(k); } catch (_) { /* ok */ } await idb.del(k); },
+};
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: memoria },
 });
+
+/* ---------------- dove è aperta l'app ----------------
+   Su iPhone Safari, l'icona sulla schermata Home e i browser dentro WhatsApp/Gmail/Instagram hanno
+   ciascuno la propria memoria: un accesso fatto in uno non vale negli altri, e Safari la cancella da solo
+   dopo qualche giorno. Per restare sempre connessi bisogna usare l'icona sulla schermata Home. */
+const UA = navigator.userAgent || '';
+const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const INSTALLATA = (() => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (_) { return false; } })();
+const IN_ALTRA_APP = IOS && !INSTALLATA && (!/Safari\//.test(UA) || /FBAN|FBAV|Instagram|GSA\/|Line\/|LinkedInApp|Snapchat|TikTok/.test(UA));
+const CONSIGLIO_IOS = IOS && !INSTALLATA;
+const passiIos = '<ol class="small" style="margin:0;padding-left:20px;line-height:1.6"><li>Tocca <b>Condividi</b> <span aria-hidden="true">⬆︎</span> in basso (o <b>···</b> e poi Condividi)</li><li>Scegli <b>«Aggiungi alla schermata Home»</b> e poi <b>Aggiungi</b></li><li>Apri l\'app <b>dall\'icona</b> ed entra lì con il codice: <b>una volta sola</b>, poi resti sempre connesso</li></ol>';
+function boxIos() {
+  if (IN_ALTRA_APP) return `<div class="card stack" style="border-left:4px solid var(--accent)"><p><b>Sei dentro un'altra app</b> (WhatsApp, Gmail, Instagram…): da qui l'accesso non resta salvato.</p><p class="small">Tocca <b>···</b> o l'icona della bussola e scegli <b>«Apri in Safari»</b>. Se hai già l'icona Metodo Integrato sulla schermata Home, apri direttamente quella.</p></div>`;
+  return `<div class="card stack" style="border-left:4px solid var(--accent)"><p><b>📲 Hai già l'app sulla schermata Home?</b> Aprila da lì: è lì che resti connesso per sempre, senza rientrare.</p><p class="small muted">Se non l'hai ancora aggiunta, fallo adesso da Safari:</p>${passiIos}<p class="small muted">Qui nel browser puoi entrare lo stesso, ma Safari dopo qualche giorno ti chiede di nuovo il codice.</p></div>`;
+}
+// Dopo l'accesso, se il cliente usa ancora Safari su iPhone: avviso in alto (chiudibile, torna dopo 3 giorni).
+function avvisoInstalla() {
+  if (!CONSIGLIO_IOS) return;
+  try { if (Date.now() - Number(localStorage.getItem('mi-avviso-home') || 0) < 3 * 864e5) return; } catch (_) { /* ok */ }
+  if (document.getElementById('mi-avviso')) return;
+  const d = document.createElement('div'); d.id = 'mi-avviso';
+  d.style.cssText = 'background:var(--accent,#f5c400);color:var(--on-accent,#161614);padding:12px 16px;font-size:.88rem;line-height:1.4;display:flex;gap:12px;align-items:flex-start';
+  d.innerHTML = IN_ALTRA_APP
+    ? '<div style="flex:1"><b>Apri in Safari</b> (tocca ··· → «Apri in Safari») e aggiungi l\'app alla schermata Home: qui dentro l\'accesso non resta salvato.</div>'
+    : '<div style="flex:1"><b>Per non rientrare ogni volta</b> aggiungi l\'app alla schermata Home: Condividi ⬆︎ → «Aggiungi alla schermata Home», poi aprila dall\'icona ed entra una volta.</div>';
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Chiudi');
+  x.style.cssText = 'border:0;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer;padding:0 4px';
+  x.onclick = () => { try { localStorage.setItem('mi-avviso-home', String(Date.now())); } catch (_) { /* ok */ } d.remove(); };
+  d.appendChild(x);
+  document.body.insertBefore(d, document.body.firstChild);
+}
 const $app = document.getElementById('app');
 const $bar = document.getElementById('mi-bar');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +95,7 @@ const AVVISO_NUOVO = '<p class="small muted">Usa la <b>stessa email che hai scri
 const AVVISO_MAIL = '<p class="small muted">Meglio un\'email <b>personale</b> (Gmail, iCloud, Libero…): quelle di lavoro spesso bloccano il codice prima che arrivi a te.</p>';
 function viewLogin(msg = '') {
   const nuovo = isNuovo();
-  page(nuovo ? 'Ultimo passo' : 'Benvenuto', `<form class="card stack" id="f-mail" style="max-width:440px">
+  page(nuovo ? 'Ultimo passo' : 'Benvenuto', `${CONSIGLIO_IOS ? `<div style="max-width:440px">${boxIos()}</div>` : ''}<form class="card stack" id="f-mail" style="max-width:440px">
     ${nuovo
       ? '<p><b>Questionario ricevuto ✓</b> Ora attiva la tua app: qui trovi il programma, l\'alimentazione e i progressi appena sono pronti.</p><p>Controlla l\'email qui sotto e tocca il pulsante: ti mandiamo un codice per entrare. Niente password da ricordare.</p>'
       : '<p>Scrivi l\'email che hai dato a Matteo: ti mandiamo un codice per entrare. Niente password da ricordare.</p>'}
@@ -88,6 +148,7 @@ sb.auth.onAuthStateChange((ev, session) => {
 })();
 
 async function entra() {
+  avvisoInstalla();
   page('Un attimo…', '<div class="empty">Carico la tua area…</div>');
   const [{ data: righe, error }, { data: prof }] = await Promise.all([
     sb.from('portali').select('gest_id,nome,email,aggiornato_at').order('nome'),
