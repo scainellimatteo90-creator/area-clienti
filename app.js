@@ -147,8 +147,44 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (!session && !avviato) viewLogin();
 })();
 
+// Promemoria una tantum (1 dic 2026, chiesto da Matteo): alla prossima apertura ogni cliente vede una volta
+// come restare sempre connesso. Il testo cambia se è su iPhone (Safari / dentro un'altra app / icona) o Android.
+const PROMEMORIA = 'mi-promemoria-home-1';
+function promemoriaUnaVolta() {
+  try { if (localStorage.getItem(PROMEMORIA)) return false; } catch (_) { return false; }
+  const ANDROID = /Android/.test(UA);
+  let titolo, corpo;
+  if (IOS && INSTALLATA) {
+    titolo = 'Perfetto, sei nell\'app giusta ✓';
+    corpo = '<p>Stai usando l\'app dall\'<b>icona sulla schermata Home</b>: qui resti <b>sempre connesso</b>, senza rifare l\'accesso.</p><p class="small muted">D\'ora in poi aprila <b>sempre da questa icona</b>, non dal link di WhatsApp o della mail: quelli aprono Safari, che ha una memoria separata e ti chiederebbe di nuovo il codice.</p>';
+  } else if (IN_ALTRA_APP) {
+    titolo = 'Per restare sempre connesso';
+    corpo = '<p>Ora sei dentro un\'altra app (WhatsApp, Gmail, Instagram…): da qui l\'accesso <b>non resta salvato</b>.</p><ol class="small" style="margin:0;padding-left:20px;line-height:1.6"><li>Tocca <b>···</b> o la bussola e scegli <b>«Apri in Safari»</b></li><li>In Safari tocca <b>Condividi</b> ⬆︎ → <b>«Aggiungi alla schermata Home»</b></li><li>Apri l\'app <b>dall\'icona</b> ed entra lì con il codice: <b>una volta sola</b></li></ol><p class="small muted">Poi usa sempre l\'icona, non il link di WhatsApp.</p>';
+  } else if (IOS) {
+    titolo = 'Per restare sempre connesso';
+    corpo = '<p>Su iPhone, Safari dopo qualche giorno ti chiede di nuovo il codice. Con l\'app sulla schermata Home invece <b>resti dentro per sempre</b>.</p>' + passiIos + '<p class="small muted">Poi apri sempre dall\'icona, non dal link di WhatsApp o della mail.</p>';
+  } else if (ANDROID) {
+    titolo = 'Ritrovala con un tocco';
+    corpo = '<p>Aggiungi l\'app alla schermata Home così la apri come le altre app e <b>resti sempre connesso</b>.</p><ol class="small" style="margin:0;padding-left:20px;line-height:1.6"><li>Tocca il menu <b>⋮</b> in alto a destra</li><li>Scegli <b>«Installa app»</b> o <b>«Aggiungi a schermata Home»</b></li><li>Da ora aprila <b>dall\'icona</b>, non dal link di WhatsApp</li></ol>';
+  } else return false; // computer: nessun promemoria
+  const fatto = () => { try { localStorage.setItem(PROMEMORIA, String(Date.now())); localStorage.setItem('mi-avviso-home', String(Date.now())); } catch (_) { /* ok */ } };
+  const v = document.createElement('div'); v.id = 'mi-promemoria';
+  v.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(22,22,20,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))';
+  v.innerHTML = `<div class="card stack" role="dialog" aria-modal="true" aria-labelledby="mi-pr-t" style="max-width:440px;width:100%;max-height:85vh;overflow:auto;border-top:4px solid var(--accent);box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <div class="eyebrow">Promemoria da Matteo</div>
+    <b id="mi-pr-t" style="font-family:var(--f-display);font-size:1.5rem;text-transform:uppercase;line-height:1.1">${titolo}</b>
+    ${corpo}
+    <button class="btn pri" type="button" id="mi-pr-ok" style="justify-content:center;padding:12px">Ho capito</button>
+  </div>`;
+  document.body.appendChild(v);
+  fatto();
+  v.querySelector('#mi-pr-ok').onclick = () => v.remove();
+  v.onclick = e => { if (e.target === v) v.remove(); };
+  return true;
+}
+
 async function entra() {
-  avvisoInstalla();
+  if (!promemoriaUnaVolta()) avvisoInstalla();
   page('Un attimo…', '<div class="empty">Carico la tua area…</div>');
   const [{ data: righe, error }, { data: prof }] = await Promise.all([
     sb.from('portali').select('gest_id,nome,email,aggiornato_at').order('nome'),
