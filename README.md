@@ -1,2 +1,2 @@
 # area-clienti
-Area clienti Metodo Integrato
+Area clienti Flow Strength
