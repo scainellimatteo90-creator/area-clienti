@@ -1,4 +1,4 @@
-# Area Clienti Metodo Integrato
+# Area Clienti Flow Strength
 
 App installabile sul telefono (PWA): il cliente entra con un link via email e vede scheda, progressi e note.
 Il coach (Matteo) gestisce clienti, schede, PDF, misure, note e appuntamenti.
