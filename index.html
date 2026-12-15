@@ -7,6 +7,17 @@
 <meta name="theme-color" content="#161614">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flow Strength">
+<meta name="description" content="La tua area Flow Strength: allenamenti, alimentazione e progressi con Matteo Scainelli.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flow Strength">
+<meta property="og:title" content="Flow Strength · Area clienti">
+<meta property="og:description" content="Allenamenti, alimentazione e progressi con Matteo Scainelli.">
+<meta property="og:url" content="https://scainellimatteo90-creator.github.io/area-clienti/">
+<meta property="og:image" content="https://scainellimatteo90-creator.github.io/area-clienti/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -21,11 +32,13 @@ body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}
 img{max-width:100%}[hidden]{display:none!important}
 .mi-bar{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:6px}
 .mi-bar button{border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--ink,#161614);border-radius:99px;padding:7px 12px;font:600 .8rem var(--f-display,sans-serif);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mi-splash{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#1F2F2F;color:#C9A755;font:600 1rem "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase}
+.mi-splash img{width:42vw;max-width:170px;height:auto}
 .mi-code{font:700 1.6rem var(--f-display,sans-serif);letter-spacing:.3em;text-align:center}
 </style>
 </head>
 <body>
-<div id="app"><div class="p-wrap"><div class="empty">Caricamento…</div></div></div>
+<div id="app"><div class="mi-splash" role="status" aria-label="Caricamento"><img src="brand/fs-logo-oro-s.svg" alt="Flow Strength"><span>Flow Strength</span></div></div>
 <div class="mi-bar" id="mi-bar" hidden></div>
 <script type="module" src="app.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script>
