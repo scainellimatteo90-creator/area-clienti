@@ -85,7 +85,7 @@ function avvisoInstalla() {
 const $app = document.getElementById('app');
 const $bar = document.getElementById('mi-bar');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const head = (t, sub = 'Area cliente') => `<header class="p-head"><div class="p-head-in"><div class="brand" style="padding:0"><b style="font-family:var(--f-display);font-size:1.3rem;letter-spacing:.04em;text-transform:uppercase">Flow Strength</b></div><div><div class="eyebrow" style="color:var(--rail-muted)">${esc(sub)}</div><h1>${esc(t)}</h1></div></div></header>`;
+const head = (t, sub = 'Area cliente') => `<header class="p-head"><div class="p-head-in"><div class="brand" style="padding:0;display:flex;align-items:center;gap:10px"><img src="brand/fs-logo-oro-s.svg" alt="" width="40" height="40" style="width:40px;height:40px;flex:none"><b style="font-family:var(--f-display);font-size:1.3rem;letter-spacing:.04em;text-transform:uppercase">Flow Strength</b></div><div><div class="eyebrow" style="color:var(--rail-muted)">${esc(sub)}</div><h1>${esc(t)}</h1></div></div></header>`;
 const page = (t, body, sub) => { $app.innerHTML = head(t, sub) + `<div class="p-wrap stack-lg">${body}</div>`; };
 const errBox = m => `<p class="small" style="color:var(--bad)">${esc(m)}</p>`;
 
