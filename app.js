@@ -142,10 +142,41 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (session && !avviato) { try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) { /* ok */ } avviato = true; sessioneUtente = session.user; setTimeout(entra, 0); }
   if (!session && ev === 'SIGNED_OUT') { location.replace(location.pathname); }
 });
-(async () => {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session && !avviato) viewLogin();
-})();
+// Avvio. Se il token è scaduto (app chiusa da più di un'ora) supabase lo rinnova; se in quel momento la rete
+// è debole (palestra, app appena riaperta su iPhone) il rinnovo fallisce e getSession restituisce "nessuna sessione"
+// anche se l'accesso è ancora salvato sul telefono. Prima qui compariva la schermata di accesso e il cliente
+// rifaceva il codice. Ora, se l'accesso salvato c'è, si riprova finché la rete torna; la schermata di accesso
+// compare solo se il server dice che l'accesso non è più valido.
+const CHIAVE_SESSIONE = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+const definitivo = e => !!e && e.name !== 'AuthRetryableFetchError' && e.status >= 400 && e.status < 500;
+let tentativi = 0, timerRiprova = 0;
+function viewRiconnessione() {
+  page('Un attimo…', `<div class="card stack" style="max-width:440px"><p><b>Sei ancora dentro ✓</b> Sto aspettando la connessione per aggiornare i tuoi dati.</p><p class="small muted">Se sei in palestra o con poco segnale può volerci qualche secondo. Non serve rifare l'accesso.</p><button class="btn pri" type="button" id="b-riprova">Riprova ora</button></div>`);
+  document.getElementById('b-riprova').onclick = () => { clearTimeout(timerRiprova); avvio(); };
+}
+async function avvio() {
+  if (avviato) return;
+  // Se il rinnovo resta appeso (rete lentissima), dopo 4 secondi mostro comunque che l'accesso c'è.
+  const attesa = setTimeout(async () => { try { if (!avviato && !$app.querySelector('#f-mail') && JSON.parse((await memoria.getItem(CHIAVE_SESSIONE)) || 'null')) viewRiconnessione(); } catch (_) { /* ok */ } }, 4000);
+  try { await avvio2(); } finally { clearTimeout(attesa); }
+}
+async function avvio2() {
+  let session = null, error = null;
+  try { ({ data: { session }, error } = await sb.auth.getSession()); } catch (e) { error = e; }
+  if (session || avviato) return; // entra() parte da onAuthStateChange
+  let salvato = null;
+  try { salvato = JSON.parse((await memoria.getItem(CHIAVE_SESSIONE)) || 'null'); } catch (_) { /* ok */ }
+  if (!salvato || !salvato.refresh_token) return viewLogin();
+  if (!error) { try { ({ data: { session }, error } = await sb.auth.refreshSession({ refresh_token: salvato.refresh_token })); } catch (e) { error = e; } }
+  if (session || avviato) return;
+  if (definitivo(error)) return viewLogin();
+  viewRiconnessione();
+  tentativi++;
+  timerRiprova = setTimeout(avvio, Math.min(30000, 2000 * tentativi));
+}
+addEventListener('online', () => { if (!avviato) { clearTimeout(timerRiprova); avvio(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !avviato && tentativi) { clearTimeout(timerRiprova); avvio(); } });
+avvio();
 
 // Promemoria una tantum (1 dic 2026, chiesto da Matteo): alla prossima apertura ogni cliente vede una volta
 // come restare sempre connesso. Il testo cambia se è su iPhone (Safari / dentro un'altra app / icona) o Android.
