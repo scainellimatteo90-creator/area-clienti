@@ -1,2 +1,2 @@
 # area-clienti
-Area clienti Flow Strength
+Area clienti Wave Strength

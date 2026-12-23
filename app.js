@@ -1,4 +1,4 @@
-// Area Clienti Flow Strength.
+// Area Clienti Wave Strength.
 // 1) Il cliente entra con la sua email (link o codice via mail), senza account Claude.
 // 2) Legge da Supabase i dati che Matteo pubblica dal MS - GESTIONALE.
 // 3) Carica il codice dell'area cliente copiato dal gestionale (cartella gest/) e lo fa girare
@@ -63,7 +63,7 @@ const IN_ALTRA_APP = IOS && !INSTALLATA && (!/Safari\//.test(UA) || /FBAN|FBAV|I
 const CONSIGLIO_IOS = IOS && !INSTALLATA;
 const passiIos = '<ol class="small" style="margin:0;padding-left:20px;line-height:1.6"><li>Tocca <b>Condividi</b> <span aria-hidden="true">⬆︎</span> in basso (o <b>···</b> e poi Condividi)</li><li>Scegli <b>«Aggiungi alla schermata Home»</b> e poi <b>Aggiungi</b></li><li>Apri l\'app <b>dall\'icona</b> ed entra lì con il codice: <b>una volta sola</b>, poi resti sempre connesso</li></ol>';
 function boxIos() {
-  if (IN_ALTRA_APP) return `<div class="card stack" style="border-left:4px solid var(--accent)"><p><b>Sei dentro un'altra app</b> (WhatsApp, Gmail, Instagram…): da qui l'accesso non resta salvato.</p><p class="small">Tocca <b>···</b> o l'icona della bussola e scegli <b>«Apri in Safari»</b>. Se hai già l'icona Flow Strength sulla schermata Home, apri direttamente quella.</p></div>`;
+  if (IN_ALTRA_APP) return `<div class="card stack" style="border-left:4px solid var(--accent)"><p><b>Sei dentro un'altra app</b> (WhatsApp, Gmail, Instagram…): da qui l'accesso non resta salvato.</p><p class="small">Tocca <b>···</b> o l'icona della bussola e scegli <b>«Apri in Safari»</b>. Se hai già l'icona Wave Strength sulla schermata Home, apri direttamente quella.</p></div>`;
   return `<div class="card stack" style="border-left:4px solid var(--accent)"><p><b>📲 Hai già l'app sulla schermata Home?</b> Aprila da lì: è lì che resti connesso per sempre, senza rientrare.</p><p class="small muted">Se non l'hai ancora aggiunta, fallo adesso da Safari:</p>${passiIos}<p class="small muted">Qui nel browser puoi entrare lo stesso, ma Safari dopo qualche giorno ti chiede di nuovo il codice.</p></div>`;
 }
 // Dopo l'accesso, se il cliente usa ancora Safari su iPhone: avviso in alto (chiudibile, torna dopo 3 giorni).
@@ -85,7 +85,7 @@ function avvisoInstalla() {
 const $app = document.getElementById('app');
 const $bar = document.getElementById('mi-bar');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const head = (t, sub = 'Area cliente') => `<header class="p-head"><div class="p-head-in"><div class="brand" style="padding:0;display:flex;align-items:center;gap:10px"><img src="brand/fs-logo-oro-s.svg" alt="" width="40" height="40" style="width:40px;height:40px;flex:none"><b style="font-family:var(--f-display);font-size:1.3rem;letter-spacing:.04em;text-transform:uppercase">Flow Strength</b></div><div><div class="eyebrow" style="color:var(--rail-muted)">${esc(sub)}</div><h1>${esc(t)}</h1></div></div></header>`;
+const head = (t, sub = 'Area cliente') => `<header class="p-head"><div class="p-head-in"><div class="brand" style="padding:0;display:flex;align-items:center;gap:10px"><img src="brand/fs-logo-oro-s.svg" alt="" width="40" height="40" style="width:40px;height:40px;flex:none"><b style="font-family:var(--f-display);font-size:1.3rem;letter-spacing:.04em;text-transform:uppercase">Wave Strength</b></div><div><div class="eyebrow" style="color:var(--rail-muted)">${esc(sub)}</div><h1>${esc(t)}</h1></div></div></header>`;
 const page = (t, body, sub) => { $app.innerHTML = head(t, sub) + `<div class="p-wrap stack-lg">${body}</div>`; };
 const errBox = m => `<p class="small" style="color:var(--bad)">${esc(m)}</p>`;
 
