@@ -223,6 +223,9 @@ async function entra() {
   ]);
   if (error) return page('Errore', `<div class="card">Non riesco a leggere i tuoi dati. Controlla la connessione e riapri l'app.</div>`);
   const coach = prof?.ruolo === 'coach';
+  // 29/12/2026 nuova grafica: i coach la vedono subito (prova di Matteo), i clienti quando in app_config grafica_nuova = 'tutti'
+  E_COACH = coach;
+  try { GRAFICA = coach || (await config('grafica_nuova')) === 'tutti' ? 'nuova' : 'vecchia'; } catch (_) { GRAFICA = 'vecchia'; }
   const mie = righe;
   barra(coach);
   if (coach) return homeCoach(righe);
@@ -270,6 +273,7 @@ function barra(coach) {
 
 /* ---------------- ponte verso il codice del gestionale ---------------- */
 let G = null, sola_lettura = false;
+let E_COACH = false, GRAFICA = 'vecchia';
 const ascoltatori = new Map(); // path -> [callback]
 let ultimoAgg = 0;
 
@@ -355,8 +359,13 @@ async function apri(gest_id, comeCoach) {
   const caps = { db, user, downloads: { save: async o => scarica(o) } };
   window.claude = { use: async n => caps[n] ?? null };
   // Registro carichi: il cliente segna kg e note sulla programmazione
+  // nuova grafica: «Esci» e «Home coach» stanno nel menu Altro, non più nel tasto che galleggia sopra i contenuti
+  if (GRAFICA === 'nuova') $bar.hidden = true;
   window.MI_APP = {
     sola: sola_lettura,
+    grafica: GRAFICA,
+    esci: async () => { await sb.auth.signOut(); location.replace(location.pathname); },
+    homeCoach: E_COACH ? () => { sessionStorage.removeItem('mi-g'); location.reload(); } : null,
     regLoad: async prog => {
       const { data, error } = await sb.from('registro').select('seduta,esercizio,settimana,kg,fatto,data').eq('gest_id', G).eq('prog', prog);
       if (error) throw error; return data || [];
@@ -383,7 +392,8 @@ async function apri(gest_id, comeCoach) {
 
 // codice e stili dell'area cliente, pubblicati dal gestionale; tenuti in memoria sul telefono finché non cambia versione
 async function codice() {
-  const ver = await config('codice_versione');
+  // 29/12/2026: con il rilascio manuale il codice nuovo va prima in codice_versione_prova; i coach lo provano lì, i clienti restano su codice_versione
+  const ver = (E_COACH && await config('codice_versione_prova')) || await config('codice_versione');
   if (!ver) return [];
   const key = new Request(location.origin + location.pathname + '__codice/' + ver);
   try {
